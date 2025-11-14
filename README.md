@@ -1,118 +1,76 @@
 
-# Dokumentasi CI/CD Docker
+# Dokumentasi CI/CD tanpa Docker
 
-Sebuah dokumentasi teknis cara membuat CI/CD pipeline pada gitlab ke docker container.
-
-
-
-
-## Tech
-
-**Tech:** Docker, Nginx, PHP
-
-
-## Virtual Machine
-
-Buat VM dengan spesifikasi yang mumpuni untuk aplikasi yang akan dideploy. Contoh sebagai berikut.
-
-`CPU: 1-2Cores`
-
-`RAM: 2-4GB`
-
-`Storage: 50GB`
-
-
+Sebuah dokumentasi CI/CD tanpa containerized aplikasi. Menggunakan apache2 saja.
 ## Preparation
 
-Instalasi Docker pada VM:
+Instalasi gitlab-runner, contoh [klik akuuu](https://github.com/lucyfyy/simple-cicd-php?tab=readme-ov-file#preparation).
 
-```bash
-# 1. download the script
-#
-#   $ curl -fsSL https://get.docker.com -o install-docker.sh
-#
-# 2. verify the script's content
-#
-#   $ cat install-docker.sh
-#
-# 3. run the script with --dry-run to verify the steps it executes
-#
-#   $ sh install-docker.sh --dry-run
-#
-# 4. run the script either as root, or using sudo to perform the installation.
-#
-#   $ sudo sh install-docker.sh
+Pembuatan user ssh deployment.
 ```
-
-Reference: [Script Instalasi Docker](get.docker.com)
-
-=============================================================
-
-Pembuatan Gitlab-Runner lokal (OPSIONAL)
-
-Dapat dilakukan jika memang diperlukan, tetapi lebih baik menggunakan runner lokal. Berikut cara setup
-
+sudo adduser deploy
+sudo usermod -aG www-data deploy
 ```
-1. Masuk ke dalam Gitlab Project
-2. Settings > CI/CD > Dropdown Runners
-3. Create project runner
-4. Berikan tags pada runner untuk membedakan runner-runner yang lain
-5. Kemudian Create runner
-6. Pilih platform OS runner. Contoh disini pakai Linux
-7. Klik "How do I install GitLab Runner?"
-8. Ikuti step-step disana
-9. Jika sudah ikuti step-step dibawah tulisan "How do I install GitLab Runner?"
-10. Disini saya menggunakan docker as executor. Jika butuh yang lain liat dokumentasi
-11. Jika sudah semua, maka gitlab akan mendeteksi runner lokal yang sudah dikonfig
-12. Diingat-ingat tags yang dibuat. Contoh disini "runner-lokal"
-
+Tambahkan sudo ke user deploy ```sudo nano /etc/sudoers.d/deploy``` masukkan baris dibawah ini.
 ```
-
-Reference: Semua sudah ada tertera didashboard diatas
-## Pembuatan CI/CD
-
-Pembuatan Dockerfile untuk mem-build aplikasi kedalam image docker. Contoh:
-
+deploy ALL=(ALL) NOPASSWD: /bin/chown, /bin/chmod, /usr/bin/rsync, /bin/systemctl restart apache2
 ```
-FROM php:8.2-fpm
-
-WORKDIR /var/www/html
-
-COPY src/ /var/www/html/
-
-RUN chown -R www-data:www-data /var/www/html
-
-EXPOSE 9000
-CMD ["php-fpm"]
+Instalasi apache2
 ```
+sudo apt update
+sudo apt install apache2 php libapache2-mod-php -y
+```
+Buat konfigurasi apache2 di ```/etc/apache2/sites-available/``` contoh file ```myphp.conf``` paling simpel.
+```
+<VirtualHost *:80>
+    ServerAdmin admin@domain.com
+    DocumentRoot /var/www/html
+    ServerName _
 
-*NOTE
+    <Directory /var/www/html>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
 
-- Setiap aplikasi memiliki perbedaan dalam melakukan deployment
-- Komunikasikan dengan team developer aplikasi agar lebih jelas
-- Adjust Dockerfile sesuai dengan kebutuhan aplikasi
+    ErrorLog ${APACHE_LOG_DIR}/error.log
+    CustomLog ${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>
+```
+Reference: [Apache Config](https://gist.github.com/ankurk91/afee4bcd575261c5c549)
 
+Enable apache2 service
+```
+sudo systemctl enable apache2
+sudo systemctl start apache2
+sudo systemctl status apache2
+```
+## Setup CI/CD
+Buat variable terlebih dahulu pada **Settings > CI/CD > Variables**.
 
-Reference: [Dockerfile Lengkap](https://github.com/markhilton/docker-php-fpm/blob/master/8.2/Dockerfile)
+Klik **add variable**.
 
-=============================================================
+Pilih variable visibility:
 
-Pembuatan file gitlab-ci.yml untuk script CI/CD-nya. Contoh:
+| Visibility | Log Pipeline | Settings |
+| :-------- | :------- | :------------ |
+| `visible` | Terlihat | Terlihat |
+| `masked` | Hidden | Terlihat |
+| `masked and hidden` | Hidden | Hidden |
 
+***note** untuk `masked and hidden` minimal 8 huruf
+
+Tambahkan **Key** dan **Value variable** sesuai dengan kebutuhan.
+
+Buat ```gitlab-ci.yml```. Contoh:
 ```
 stages:
   - test
-  - build
   - deploy
-
-variables:
-  IMAGE_NAME: php-app
-  DEPLOY_PORT: 9000
-  NETWORK: app-network
 
 test:
   stage: test
-  tags: ["runner-lokal"]
+  tags: ["vm-lokal"]
   script:
     - echo "🔍 Cek index.php berisi 'oke' dan 'halo'..."
     - |
@@ -125,114 +83,26 @@ test:
   only:
     - main
 
-build:
-  stage: build
-  tags: ["runner-lokal"]
-  image: docker:latest
-  script:
-    - echo "🚧 Build Docker image..."
-    - docker build -t $IMAGE_NAME:$CI_COMMIT_SHA .
-  only:
-    - main
-
 deploy:
   stage: deploy
-  tags: ["runner-lokal"]
-  image: docker:latest
+  tags: ["vm-lokal"]
+  before_script:
+    - apt-get update -y
+    - apt-get install -y sshpass rsync openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+
   script:
-    - echo "🚀 Deploy container ke host..."
-    - docker stop my-php-app || true
-    - docker rm my-php-app || true
-    - |
-      docker run -d \
-        --name my-php-app \
-        --network $NETWORK \
-        --network-alias php \
-        --restart unless-stopped \
-        $IMAGE_NAME:$CI_COMMIT_SHA
-    - docker exec nginx nginx -t
-    - docker exec nginx nginx -s reload
+    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
+
+    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
+
+    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
+
   only:
     - main
-
 ```
 
-*NOTE
+SELESAI
 
-- Setiap aplikasi memiliki perbedaan dalam melakukan testing dan building image
-- Komunikasikan dengan team developer aplikasi agar lebih jelas
-- Adjust tags sesuai dengan runner yang telah diregistrasi
-
-Reference: [Gitlab CI YAML Syntax](https://docs.gitlab.com/ci/yaml)
-
-==============================================================
-
-*Lakukan push ke repo utama*
-
-## POST CI/CD
-
-Pembuatan config nginx ```$root_file/nginx/conf.d/default.conf``` Contoh:
-
-```
-server {
-    listen 80;
-    server_name _;
-
-    root /var/www/html;
-    index index.php index.html;
-
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_pass php:9000;
-        fastcgi_index index.php;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-    }
-}
-```
-
-Reference:
-- ```listen``` = port yang akan diexport pada webserver
-- ```server_name``` = domain, jika ada, jika IP buat seperti Contoh
-- ```fastcgi_pass``` = fcm pass, disini karena menggunakan docker jadi langsung pakai network alias ```php``` dengan port ```9000```
-
-==============================================================
-
-Pembuatan ```docker-compose.yml``` untuk deployment nginx-nya. Contoh:
-```
-services:
-  nginx:
-    image: nginx:stable
-    container_name: nginx
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - ./src:/var/www/html:ro
-    networks:
-      - app-network
-    restart: unless-stopped
-
-networks:
-  app-network:
-    external: true
-```
-
-Reference: [Docker compose getting started](https://docs.docker.com/compose/gettingstarted)
-
-==============================================================
-
-Buat network docker terlebih dahulu.
-
-```sudo docker network create app-network```
-
-Sesuaikan dengan ```docker-compose.yml```
-
-Jalankan perintah berikut:
-
-```sudo docker compose up -d --build```
-
-**SELESAI,** bisa dicoba untuk test push ke main branch apakah berjalan dengan lancar
