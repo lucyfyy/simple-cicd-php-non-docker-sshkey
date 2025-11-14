@@ -32,6 +32,8 @@ deploy:
     - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/var/www/html/
 
     - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "echo $SSH_PASSWORD | sudo -S chown -R www-data:www-data /var/www/html"
+
+    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
   
   # Menggunakan SSH Key
   # before_script:
