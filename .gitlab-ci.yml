@@ -25,11 +25,12 @@ deploy:
   before_script:
     - apt-get update -y
     - apt-get install -y openssh-client rsync
+    - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - mkdir -p ~/.ssh
 
     - ls $CI_PROJECT_DIR
 
-    - cp $CI_PROJECT_DIR/secure_files/id_rsa ~/.ssh/id_rsa
+    - cp $CI_PROJECT_DIR/id_rsa ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
     - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
