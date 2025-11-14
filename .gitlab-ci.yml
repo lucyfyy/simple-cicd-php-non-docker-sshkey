@@ -29,9 +29,9 @@ deploy:
     - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
 
   script:
-    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/var/www/html/
+    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
 
-    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "echo $SSH_PASSWORD | sudo -S chown -R www-data:www-data /var/www/html"
+    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
 
     - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
   
@@ -48,5 +48,6 @@ deploy:
 
   # script:
   #   - rsync -avz --delete ./ $SERVER_USER@$SERVER_IP:/var/www/html/
+
   only:
     - main
