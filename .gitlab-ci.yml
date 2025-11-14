@@ -1,5 +1,6 @@
 stages:
   - test
+  - deploy
 
 variables:
   IMAGE_NAME: php-app
@@ -22,36 +23,33 @@ test:
     - main
 
 deploy:
-  stages:
-    - deploy
+  stages: deploy
+  tags: ["vm-lokal"]
 
-  deploy_to_server:
-    stage: deploy
-    only:
-      - main
+  # Menggunakan password via sshpass
+  before_script:
+    - apt-get update -y && apt-get install -y sshpass rsync openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
 
-    # Menggunakan password via sshpass
-    before_script:
-      - apt-get update -y && apt-get install -y sshpass rsync openssh-client
-      - mkdir -p ~/.ssh
-      - chmod 700 ~/.ssh
-      - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+  script:
+    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/var/www/html/
 
-    script:
-      - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/var/www/html/
+    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo chown -R www-data:www-data /var/www/html"
+  
+  # Menggunakan SSH Key
+  # before_script:
+  #   - apk update
+  #   - apk add openssh-client rsync
+  #   - mkdir -p ~/.ssh
 
-      - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo chown -R www-data:www-data /var/www/html"
-    
-    # Menggunakan SSH Key
-    # before_script:
-    #   - apk update
-    #   - apk add openssh-client rsync
-    #   - mkdir -p ~/.ssh
+  #   - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
+  #   - chmod 600 ~/.ssh/id_rsa
 
-    #   - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
-    #   - chmod 600 ~/.ssh/id_rsa
+  #   - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
 
-    #   - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
-
-    # script:
-    #   - rsync -avz --delete ./ $SERVER_USER@$SERVER_IP:/var/www/html/
+  # script:
+  #   - rsync -avz --delete ./ $SERVER_USER@$SERVER_IP:/var/www/html/
+  only:
+    - main
