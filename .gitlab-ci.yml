@@ -20,34 +20,20 @@ test:
 deploy:
   stage: deploy
   tags: ["vm-lokal"]
-  # Menggunakan password via sshpass
   before_script:
     - apt-get update -y
-    - apt-get install -y sshpass rsync openssh-client
+    - apt-get install -y openssh-client rsync
     - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+
+    - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+
+    - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
 
   script:
-    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
-
-    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
-
-    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
-  
-  # Menggunakan SSH Key
-  # before_script:
-  #   - apt-get update -y
-  #   - apt-get install -y openssh-client rsync
-  #   - mkdir -p ~/.ssh
-
-  #   - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
-  #   - chmod 600 ~/.ssh/id_rsa
-
-  #   - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
-
-  # script:
-  #   - rsync -avz --delete ./ $SERVER_USER@$SERVER_IP:/var/www/html/
+    - rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
+    - ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
+    - systemctl restart apache2
 
   only:
     - main
