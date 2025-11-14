@@ -24,7 +24,7 @@ deploy:
     SECURE_FILES_DOWNLOAD_PATH: "$CI_PROJECT_DIR"
   before_script:
     - apt-get update -y
-    - apt-get install -y openssh-client rsync
+    - apt-get install -y openssh-client rsync curl
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - mkdir -p ~/.ssh
 
