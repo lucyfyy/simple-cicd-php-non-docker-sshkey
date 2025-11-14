@@ -22,8 +22,8 @@ test:
   only:
     - main
 
-deploy:
-  stage: deploy
-  tags: ["vm-lokal"]
-  script:
-    - echo "🚀 Membangun dan menjalankan kontainer Docker..."
+# deploy:
+#   stage: deploy
+#   tags: ["vm-lokal"]
+#   script:
+#     - echo "🚀 Membangun dan menjalankan kontainer Docker..."
