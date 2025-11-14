@@ -1,6 +1,5 @@
 stages:
   - test
-  # - deploy
 
 variables:
   IMAGE_NAME: php-app
@@ -21,9 +20,3 @@ test:
       fi
   only:
     - main
-
-# deploy:
-#   stage: deploy
-#   tags: ["vm-lokal"]
-#   script:
-#     - echo "🚀 Membangun dan menjalankan kontainer Docker..."
