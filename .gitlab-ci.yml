@@ -20,7 +20,6 @@ test:
 deploy:
   stage: deploy
   tags: ["vm-lokal"]
-
   # Menggunakan password via sshpass
   before_script:
     - apt-get update -y
