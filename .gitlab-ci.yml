@@ -20,12 +20,14 @@ test:
 deploy:
   stage: deploy
   tags: ["vm-lokal"]
+  variables:
+    SECURE_FILES_DOWNLOAD_PATH: "$CI_PROJECT_DIR/secure_files"
   before_script:
     - apt-get update -y
     - apt-get install -y openssh-client rsync
     - mkdir -p ~/.ssh
 
-    - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
+    - cp $CI_PROJECT_DIR/secure_files/id_rsa ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
     - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
