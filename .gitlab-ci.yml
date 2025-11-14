@@ -27,6 +27,8 @@ deploy:
     - apt-get install -y openssh-client rsync
     - mkdir -p ~/.ssh
 
+    - ls $CI_PROJECT_DIR/secure_files
+
     - cp $CI_PROJECT_DIR/secure_files/id_rsa ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
