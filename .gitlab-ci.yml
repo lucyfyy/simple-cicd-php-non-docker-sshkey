@@ -1,7 +1,6 @@
 stages:
   - test
-  - build
-  - deploy
+  # - deploy
 
 variables:
   IMAGE_NAME: php-app
@@ -10,7 +9,7 @@ variables:
 
 test:
   stage: test
-  tags: ["runner-lokal"]
+  tags: ["vm-lokal"]
   script:
     - echo "🔍 Cek index.php berisi 'oke' dan 'halo'..."
     - |
@@ -23,32 +22,8 @@ test:
   only:
     - main
 
-build:
-  stage: build
-  tags: ["runner-lokal"]
-  image: docker:latest
-  script:
-    - echo "🚧 Build Docker image..."
-    - docker build -t $IMAGE_NAME:$CI_COMMIT_SHA .
-  only:
-    - main
-
 deploy:
   stage: deploy
-  tags: ["runner-lokal"]
-  image: docker:latest
+  tags: ["vm-lokal"]
   script:
-    - echo "🚀 Deploy container ke host..."
-    - docker stop my-php-app || true
-    - docker rm my-php-app || true
-    - |
-      docker run -d \
-        --name my-php-app \
-        --network $NETWORK \
-        --network-alias php \
-        --restart unless-stopped \
-        $IMAGE_NAME:$CI_COMMIT_SHA
-    - docker exec nginx nginx -t
-    - docker exec nginx nginx -s reload
-  only:
-    - main
+    - echo "🚀 Membangun dan menjalankan kontainer Docker..."
