@@ -2,11 +2,6 @@ stages:
   - test
   - deploy
 
-variables:
-  IMAGE_NAME: php-app
-  DEPLOY_PORT: 9000
-  NETWORK: app-network
-
 test:
   stage: test
   tags: ["vm-lokal"]
@@ -28,7 +23,8 @@ deploy:
 
   # Menggunakan password via sshpass
   before_script:
-    - apt-get update -y && apt-get install -y sshpass rsync openssh-client
+    - apt-get update -y
+    - apt-get install -y sshpass rsync openssh-client
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
@@ -40,8 +36,8 @@ deploy:
   
   # Menggunakan SSH Key
   # before_script:
-  #   - apk update
-  #   - apk add openssh-client rsync
+  #   - apt-get update -y
+  #   - apt-get install -y openssh-client rsync
   #   - mkdir -p ~/.ssh
 
   #   - cp $CI_SECURE_FILES/id_rsa ~/.ssh/id_rsa
