@@ -23,7 +23,7 @@ test:
     - main
 
 deploy:
-  stages: deploy
+  stage: deploy
   tags: ["vm-lokal"]
 
   # Menggunakan password via sshpass
