@@ -27,7 +27,6 @@ deploy:
     - apt-get install -y openssh-client rsync curl
 
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - download_secure_files
     - ls -lah $SECURE_FILES_DOWNLOAD_PATH
 
     - mkdir -p ~/.ssh
