@@ -1,3 +1,6 @@
+include:
+  - template: 'Security/Secure-Files.gitlab-ci.yml'
+
 stages:
   - test
   - deploy
@@ -20,25 +23,28 @@ test:
 deploy:
   stage: deploy
   tags: ["vm-lokal"]
-  variables:
-    SECURE_FILES_DOWNLOAD_PATH: "$CI_PROJECT_DIR"
+
   before_script:
     - apt-get update -y
-    - apt-get install -y openssh-client rsync curl
-    - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
+    - apt-get install -y openssh-client rsync
+
+    - download_secure_files
+
+    - ls -lah $CI_SECURE_FILES_DIR
+
     - mkdir -p ~/.ssh
 
-    - ls $CI_PROJECT_DIR
-
-    - cp $CI_PROJECT_DIR/id_rsa ~/.ssh/id_rsa
+    - cp "$CI_SECURE_FILES_DIR/id_rsa" ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
     - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
 
   script:
     - rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
+
     - ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
-    - systemctl restart apache2
+
+    - ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
 
   only:
     - main
