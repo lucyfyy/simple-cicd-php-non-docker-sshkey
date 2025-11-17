@@ -29,7 +29,7 @@ deploy:
     
     - mkdir -p ~/.ssh
 
-    - cp $CI_PROJECT_DIR/id_rsa ~/.ssh/id_rsa
+    - cp $CI_PROJECT_DIR/.secure_files/id_rsa ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
     - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
