@@ -25,7 +25,6 @@ deploy:
     - apt-get install -y openssh-client rsync curl
 
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - ls -lah $CI_BUILDS_DIR/$CI_PROJECT_PATH
     
     - mkdir -p ~/.ssh
 
@@ -35,7 +34,9 @@ deploy:
     - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
 
   script:
-    - sudo rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
+    - ls -lah ./src/
+
+    - rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
 
     - ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
 
