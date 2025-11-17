@@ -45,6 +45,30 @@ sudo systemctl enable apache2
 sudo systemctl start apache2
 sudo systemctl status apache2
 ```
+
+Pembuatan SSH-KEY menggunakan command berikut.
+
+```
+ssh-keygen -t rsa -b 4096 -f id_deploy
+```
+
+Nanti akan ada beberapa pertanyaan. Cukup tekan `Enter`, `Enter`, dan `Enter` saja.
+
+Jika sudah akan tergenerate key `id_deploy` dan `id_deploy.pub`.
+
+buat direktori `~/.ssh` pada user yang digunakan untuk ssh CICD.
+
+copy isi file `id_deploy.pub` ke dalam file dengan path berikut `~/.ssh/authorized_keys`, berikut commandnya.
+
+```
+cat id_deploy.pub >> ~/.ssh/authorized_keys
+```
+
+Reference: [Generate SSH KEY](https://www.digitalocean.com/community/tutorials/how-to-configure-ssh-key-based-authentication-on-a-linux-server)
+
+**Note.** Cukup ambil referensi generate ssh key-nya saja.
+
+
 ## Setup CI/CD
 Buat variable terlebih dahulu pada **Settings > CI/CD > Variables**.
 
@@ -88,17 +112,23 @@ deploy:
   tags: ["vm-lokal"]
   before_script:
     - apt-get update -y
-    - apt-get install -y sshpass rsync openssh-client
+    - apt-get install -y openssh-client rsync curl
+
+    - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
+    
     - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+
+    - cp $CI_PROJECT_DIR/.secure_files/id_rsa ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+
+    - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
 
   script:
-    - sshpass -p "$SSH_PASSWORD" rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
+    - rsync -avz --delete ./src/ $SERVER_USER@$SERVER_IP:/tmp/deploy_tmp/
 
-    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
+    - ssh $SERVER_USER@$SERVER_IP "sudo rsync -avz --delete /tmp/deploy_tmp/ /var/www/html/ && sudo chown -R www-data:www-data /var/www/html/"
 
-    - sshpass -p "$SSH_PASSWORD" ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
+    - ssh $SERVER_USER@$SERVER_IP "sudo systemctl restart apache2"
 
   only:
     - main
