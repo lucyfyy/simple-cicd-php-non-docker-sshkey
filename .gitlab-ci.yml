@@ -27,8 +27,8 @@ deploy:
     - apt-get install -y openssh-client rsync curl
 
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
-    - ls -lah .
-
+    - ls -lah ./$CI_BUILDS_DIR/$CI_PROJECT_PATH
+    
     - echo $CI_PROJECT_PATH
     - echo $CI_BUILDS_DIR
     - echo $CI_PROJECT_NAMESPACE_SLUG
