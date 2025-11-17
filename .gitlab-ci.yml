@@ -28,7 +28,10 @@ deploy:
 
     - curl --silent "https://gitlab.com/gitlab-org/incubation-engineering/mobile-devops/download-secure-files/-/raw/main/installer" | bash
     - ls -lah $SECURE_FILES_DOWNLOAD_PATH/builds/root/pipeline-no-docker-sshkey
-    - ls -lah $CI_PROJECT_PATH
+    - echo $CI_PROJECT_PATH_SLUG
+    - echo $CI_BUILDS_DIR
+    - echo $CI_PROJECT_NAMESPACE_SLUG
+    - echo $CI_PROJECT_PATH_SLUG
 
     - mkdir -p ~/.ssh
 
